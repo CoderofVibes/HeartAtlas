@@ -3,7 +3,7 @@
 An interactive 3D atlas of the human heart for Physician Assistant students. It runs in any modern browser, with
 nothing to install.
 
-**Open it:** LIVE_URL
+**Open it:** https://coderofvibes.github.io/HeartAtlas/
 
 ## What it does
 
