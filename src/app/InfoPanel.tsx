@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from "preact/hooks";
 import { CATALOG_BY_ID, CATEGORY_LABELS } from "../data/catalog";
 import { getSource, getStructureContent } from "./content";
 import { Icon } from "./Icons";
-import { disease, select, selectedEntry } from "./state";
+import { disease, pulledIds, select, selectedEntry, status, viewer } from "./state";
 
 function Section({ name, children }: { name: string; children: ComponentChildren }) {
   return <section class="content-section"><h3>{name}</h3>{children}</section>;
@@ -32,10 +32,19 @@ function Welcome() {
       <dt>Rotate</dt><dd>Drag or arrow keys</dd><dt>Zoom</dt><dd>Scroll or <kbd>+</kbd> <kbd>−</kbd></dd>
       <dt>Pan</dt><dd>Right-drag or Shift + arrows</dd><dt>Reset view</dt><dd><kbd>0</kbd></dd>
       <dt>Clear selection</dt><dd><kbd>Esc</kbd></dd>
+      <dt>Pull a part out:</dt><dd>Ctrl + drag · Put it back: double-click</dd>
     </dl></section>
   </article>;
 }
 export function InfoPanel() { return <StructureInfo embedded={false} />; }
+export function PullButton() {
+  const entry = selectedEntry.value;
+  if (entry?.kind !== "mesh") return null;
+  const pulled = pulledIds.value.has(entry.id);
+  return <button class="text-button" disabled={status.value !== "ready"}
+    onClick={() => pulled ? viewer.value?.putBack(entry.id) : viewer.value?.pullOut(entry.id)}>
+    {pulled ? "Put back" : "Pull out"}</button>;
+}
 export function StructureInfo({ embedded }: { embedded: boolean }) {
   const entry = selectedEntry.value;
   const ref = useRef<HTMLDivElement>(null);
@@ -45,6 +54,7 @@ export function StructureInfo({ embedded }: { embedded: boolean }) {
     <div class="detail-top"><span class="category-chip"><i class={"category-dot " + entry.category} />{CATEGORY_LABELS[entry.category]}</span>
       {!embedded && <button class="icon-button" aria-label="Clear selection" title="Clear selection" onClick={() => select(null)}><Icon name="x" /></button>}</div>
     <h2>{entry.name}</h2>
+    {!embedded && <PullButton />}
     {(entry.abbr || c?.latin) && <p class="aliases">{entry.abbr && <strong>{entry.abbr}</strong>}{c?.latin && <i>{c.latin}</i>}</p>}
     {!!c?.aka?.length && <p class="aliases">Also called {c.aka.join(", ")}.</p>}
     {entry.kind === "schematic" && <p class="schematic-note"><Icon name="info" size={16} />Schematic illustration</p>}

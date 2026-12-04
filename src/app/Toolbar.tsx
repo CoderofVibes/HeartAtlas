@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { VIEWS } from "../engine/camera";
 import { PLANES, type CutPlane } from "../engine/geometry";
 import { Icon, type IconName } from "./Icons";
-import { cut, labels, quality, viewer, viewName, xray } from "./state";
+import { cut, labels, pulledIds, quality, viewer, viewName, xray } from "./state";
 
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 type Menu = "view" | "cutaway" | "quality";
@@ -39,6 +39,8 @@ export function Toolbar() {
       <button class="tool" title="Labels" aria-label="Structure labels" aria-pressed={labels.value === "on"}
         onClick={() => { labels.value = labels.value === "on" ? "off" : "on"; setMenu(null); }}><Icon name="label" /><span class="tool-text">Labels</span></button>
       <span class="tool-divider" />
+      <button class="tool reassemble" title="Reassemble" disabled={!pulledIds.value.size} onClick={() => { viewer.value?.reassemble(); setMenu(null); }}>
+        <Icon name="reassemble" /><span>Reassemble</span></button>
       <button class="tool compact" title="Reset view (0)" aria-label="Reset view" onClick={() => { viewer.value?.view("reset"); setMenu(null); }}><Icon name="reset" /></button>
       {trigger("quality", "Quality", "quality")}
     </div>

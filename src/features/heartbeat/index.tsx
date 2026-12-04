@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { RHYTHMS, RHYTHM_BY_ID } from "../../app/content";
 import type { AtlasMode } from "../../app/modes";
-import { disease, drawer, toggleLayer, viewer } from "../../app/state";
+import { InfoPanel } from "../../app/InfoPanel";
+import { disease, drawer, selectedEntry, toggleLayer, viewer } from "../../app/state";
 import type { Rhythm } from "../../data/types";
 import { RhythmModel } from "./rhythmModel";
 import { cardiacClock } from "./cardiacClock";
@@ -65,6 +66,7 @@ function Controls() {
 }
 function Panel() {
   const r = rhythm.value;
+  if (selectedEntry.value) return <InfoPanel />;
   return <div class="info-scroll" key={r.id}><article class="details heartbeat-details"><span class="category-chip">Lead {r.lead ?? "II"}</span>
     <h2>{r.name}</h2><section class="content-section"><h3>Reading the strip</h3><ol>{interpretation().map(item => <li key={item}>{item}</li>)}</ol></section>
     {disease.value && <section class="content-section"><h3>Active condition</h3>

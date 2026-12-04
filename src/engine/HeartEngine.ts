@@ -9,11 +9,13 @@ import { CameraRig, type View } from "./camera";
 import { along, cutPlane, vec, type CutPlane } from "./geometry";
 import { Labels } from "./labels";
 import { HeartModel, type Palette, type Part, type Quality, type Tint } from "./model";
+import { DragPlane, PartPulls } from "./pull";
 
 export type Status = "loading" | "ready" | "unavailable" | "lost" | "model-error";
 interface Events {
   onStatus(status: Status): void;
-  onPick(id: string | null): void;
+  onPick(id: string | null, pulling?: boolean): void;
+  onPullChange?(ids: readonly StructureId[], pulled: boolean): void;
   onHover(id: string | null, position: { x: number; y: number; width: number; height: number }): void;
   onView?(view: View | "free"): void;
 }
@@ -45,11 +47,24 @@ export class HeartEngine {
   private raycaster = new Raycaster();
   private planes: Plane[] = [];
   private hovered: string | null = null;
-  private hoverPoint?: { x: number; y: number };
+  private hoverPoint = new Vector2();
+  private hoverPending = false;
   private pressed = new Set<number>();
   private down?: { x: number; y: number; id: number };
+  private pulls?: PartPulls;
+  private plane = new DragPlane();
+  private ndc = new Vector2();
+  private offset = new Vector3();
+  private touchTimer?: number;
+  private touchPoint = new Vector2();
+  private modifier = false;
+  private drag?: { part: Part; pointer: number; startX: number; startY: number; x: number; y: number;
+    left: number; top: number; moved: boolean; dirty: boolean; resume?: (time: number) => void };
+  private tap = false;
+  private pressedPart?: StructureId;
+  private doubleTarget: StructureId | null = null;
   private tints = new Map<StructureId, Tint>();
-  private overlayPicks = new Set<(raycaster: Raycaster) => boolean>();
+  private overlayPicks = new Set<(raycaster: Raycaster, activate: boolean) => boolean>();
   private displaceLabel?: (point: Vector3, id: string) => Vector3;
   private projected = new Set<() => void>();
   private callbacks = new Set<(timeMs: number) => void>();
@@ -84,11 +99,18 @@ export class HeartEngine {
     canvas.addEventListener("webglcontextlost", this.contextLost, options);
     canvas.addEventListener("webglcontextrestored", this.contextRestored, options);
     canvas.addEventListener("keydown", this.key, options);
-    canvas.addEventListener("pointerdown", this.pointerDown, options);
+    canvas.addEventListener("pointerdown", this.pointerDown, { ...options, capture: true });
     canvas.addEventListener("pointermove", this.pointerMove, options);
     canvas.addEventListener("pointerup", this.pointerUp, options);
     canvas.addEventListener("pointercancel", this.cancelPointer, options);
+    canvas.addEventListener("lostpointercapture", this.lostCapture, options);
+    canvas.addEventListener("click", this.click, options);
+    canvas.addEventListener("dblclick", this.doubleClick, options);
+    canvas.addEventListener("contextmenu", e => { if (this.drag || this.touchTimer !== undefined) e.preventDefault(); }, options);
     canvas.addEventListener("pointerleave", this.clearHover, options);
+    window.addEventListener("keydown", this.modifierKey, options);
+    window.addEventListener("keyup", this.modifierKey, options);
+    window.addEventListener("blur", this.cancelInput, options);
     this.raycaster.layers.enable(1);
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(canvas);
@@ -102,6 +124,10 @@ export class HeartEngine {
       const model = await HeartModel.load(gltf.scene);
       if (this.disposed) { model.dispose(); return; }
       this.model = model;
+      this.pulls = new PartPulls(model, (ids, pulled) => {
+        this.updateAppearance();
+        this.delegate.onPullChange?.(ids, pulled);
+      });
       this.scene.add(model.root);
       this.labels = new Labels(this.labelHost, model);
       if (!this.lost) this.setEnvironment();
@@ -173,6 +199,7 @@ export class HeartEngine {
   private contextLost = (event: Event) => {
     event.preventDefault(); this.lost = true;
     cancelAnimationFrame(this.frame); this.frame = 0;
+    this.cancelInput();
     this.clearHover(); this.rig.interrupt(); this.delegate.onStatus("lost");
   };
   private contextRestored = () => {
@@ -201,7 +228,14 @@ export class HeartEngine {
     this.size.set(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.state.quality === "high" ? 2 : 1));
     this.renderer.setSize(w, h, false);
-    if (changed) this.rig.resize(w, h);
+    if (changed) {
+      this.rig.resize(w, h);
+      if (this.drag) {
+        const rect = this.canvas.getBoundingClientRect();
+        this.drag.left = rect.left; this.drag.top = rect.top;
+        this.drag.dirty = this.drag.moved;
+      }
+    }
     this.invalidate();
   };
   private invalidate = () => {
@@ -209,6 +243,8 @@ export class HeartEngine {
   };
   private draw = (time: number) => {
     this.frame = 0;
+    this.positionDrag();
+    if (this.pulls?.animating) this.advancePulls(time);
     for (const callback of this.callbacks) {
       try { callback(time); } catch (error) {
         this.callbacks.delete(callback);
@@ -221,12 +257,13 @@ export class HeartEngine {
       const orientation = this.rig.orientation();
       if (orientation !== this.preset) { this.preset = orientation; this.delegate.onView?.(orientation); }
     }
-    if (this.hoverPoint) {
+    if (this.hoverPending) {
       const { x, y } = this.hoverPoint;
-      this.hoverPoint = undefined;
-      const hit = this.pick(x, y);
+      this.hoverPending = false;
+      const hit = this.pickOverlay(x, y, false) ? null : this.pick(x, y);
       if (this.hovered !== hit) {
         this.hovered = hit; this.updateAppearance();
+        this.updateCursor();
       }
       this.delegate.onHover(hit, { x, y, width: this.size.x, height: this.size.y });
     }
@@ -237,7 +274,7 @@ export class HeartEngine {
     for (const callback of this.projected) {
       try { callback(); } catch (error) { this.projected.delete(callback); console.error("Annotation update failed", error); }
     }
-    if (moving || this.callbacks.size) this.invalidate();
+    if (moving || this.pulls?.animating || this.callbacks.size) this.invalidate();
   };
 
   setState(next: DisplayState) {
@@ -260,7 +297,7 @@ export class HeartEngine {
       if (s.cut.flip) plane.negate();
       this.planes.push(plane);
     }
-    this.model.style(s.selection, this.hovered, s.hidden, s.xray, s.quality, s.palette, this.tints, this.planes);
+    this.model.style(s.selection, this.hovered, s.hidden, s.xray, s.quality, s.palette, this.tints, this.planes, this.pulls?.offsets);
     this.invalidate();
   }
   private frameSelection(view?: View, instant = false) {
@@ -296,12 +333,12 @@ export class HeartEngine {
     else this.orbitStart();
     e.preventDefault();
   };
-  private clipped = (p: Part, world: Vector3) => p.entry.id !== this.state.selection && this.planes.some(plane => plane.distanceToPoint(world) < 0);
+  private clipped = (p: Part, world: Vector3) => !!p.mesh.material.clippingPlanes?.some(plane => plane.distanceToPoint(world) < 0);
   private isGhost(p: Part) { return (this.tints.get(p.entry.id)?.opacity ?? 1) < 1 || (this.state.selection ? p.entry.id !== this.state.selection : this.state.xray && !p.entry.internal); }
   private surfaceHit(ray: Ray, p: Part) {
     if (!ray.intersectsBox(p.worldBounds)) return undefined;
     const localRay = ray.clone().applyMatrix4(p.inverse);
-    const test = this.planes.length ? (q: Vector3) => !this.clipped(p, q.clone().applyMatrix4(p.mesh.matrixWorld)) : undefined;
+    const test = p.mesh.material.clippingPlanes?.length ? (q: Vector3) => !this.clipped(p, q.clone().applyMatrix4(p.mesh.matrixWorld)) : undefined;
     const hit = (p.posedSurface ?? p.surface).hit(localRay, false, test);
     return hit?.applyMatrix4(p.mesh.matrixWorld);
   }
@@ -317,7 +354,7 @@ export class HeartEngine {
   };
   private pick(x: number, y: number) {
     if (!this.model || this.lost) return null;
-    this.raycaster.setFromCamera(new Vector2(x / this.size.x * 2 - 1, 1 - y / this.size.y * 2), this.rig.camera);
+    this.pointerRay(x, y);
     const ray = this.raycaster.ray;
     let solid: Part | undefined, ghost: Part | undefined, solidDistance = Infinity, ghostDistance = Infinity;
     for (const p of this.model.parts.values()) {
@@ -333,37 +370,205 @@ export class HeartEngine {
     }
     return (solid ?? ghost)?.entry.id ?? null;
   }
+  private pointerRay(x: number, y: number) {
+    this.ndc.set(x / this.size.x * 2 - 1, 1 - y / this.size.y * 2);
+    this.raycaster.setFromCamera(this.ndc, this.rig.camera);
+    return this.raycaster.ray;
+  }
+  private modifierKey = (e: KeyboardEvent) => {
+    this.modifier = e.ctrlKey || e.metaKey;
+    this.updateCursor();
+  };
+  private updateCursor() {
+    const movable = this.hovered && this.model?.parts.get(this.hovered)?.entry.kind === "mesh";
+    this.canvas.style.cursor = this.drag ? "grabbing" : this.modifier && movable ? "grab" : "";
+  }
+  private cancelLongPress() {
+    window.clearTimeout(this.touchTimer);
+    this.touchTimer = undefined;
+  }
+  private beginDrag(part: Part, pointer: number, x: number, y: number) {
+    const { left, top } = this.canvas.getBoundingClientRect();
+    this.rig.hold();
+    const center = part.worldBounds.getCenter(vec()), facing = this.camera.getWorldDirection(vec());
+    if (!this.plane.begin(center, facing, this.pointerRay(x - left, y - top), this.pulls?.offsets.get(part.entry.id))) {
+      this.controls.enabled = true;
+      return;
+    }
+    this.drag = { part, pointer, startX: x, startY: y, x, y, left, top, moved: false, dirty: false,
+      resume: this.pulls?.hold(part.entry.id, performance.now()) };
+    this.canvas.setPointerCapture(pointer);
+    document.documentElement.classList.add("pulling-part");
+    this.updateCursor();
+    this.delegate.onPick(part.entry.id, true);
+  }
+  private trackDrag(x: number, y: number) {
+    const d = this.drag!;
+    if (!d.moved && Math.hypot(x - d.startX, y - d.startY) < 5) return;
+    d.moved = true;
+    if (d.x === x && d.y === y) return;
+    d.x = x; d.y = y; d.dirty = true;
+    this.invalidate();
+  }
+  private positionDrag() {
+    const d = this.drag;
+    if (!d?.dirty || !this.pulls) return;
+    d.dirty = false;
+    if (this.plane.offset(this.pointerRay(d.x - d.left, d.y - d.top), this.offset)) {
+      this.pulls.move(d.part.entry.id, this.offset);
+      this.model!.positionParts(this.pulls.offsets);
+      this.labelFrame = 0;
+    }
+  }
+  private endDrag() {
+    const d = this.drag;
+    if (!d) return;
+    this.positionDrag();
+    this.drag = undefined;
+    if (!d.moved && d.resume) { d.resume(performance.now()); this.invalidate(); }
+    this.controls.enabled = true;
+    document.documentElement.classList.remove("pulling-part");
+    if (this.canvas.hasPointerCapture(d.pointer)) this.canvas.releasePointerCapture(d.pointer);
+    this.updateCursor();
+  }
   private pointerDown = (e: PointerEvent) => {
     this.canvas.focus({ preventScroll: true });
+    this.cancelLongPress();
+    this.tap = false;
+    this.modifier = e.ctrlKey || e.metaKey;
     this.pressed.add(e.pointerId); this.clearHover(); this.rig.interrupt();
+    if (this.drag && this.pressed.size > 1) this.endDrag();
     this.down = e.button === 0 && this.pressed.size === 1 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined;
+    if (!this.down || this.lost || (!this.modifier && e.pointerType !== "touch")) return;
+    if (this.pickOverlay(e.offsetX, e.offsetY, false)) return;
+    const id = this.pick(e.offsetX, e.offsetY);
+    const part = id && this.model?.parts.get(id);
+    if (!part || part.entry.kind !== "mesh") return;
+    const { pointerId, clientX, clientY } = e;
+    if (this.modifier) this.beginDrag(part, pointerId, clientX, clientY);
+    else {
+      this.touchPoint.set(clientX, clientY);
+      this.touchTimer = window.setTimeout(() => {
+        this.touchTimer = undefined;
+        this.beginDrag(part, pointerId, this.touchPoint.x, this.touchPoint.y);
+      }, 450);
+    }
   };
   private pointerMove = (e: PointerEvent) => {
-    if (this.down && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 5) this.down = undefined;
+    if (this.drag?.pointer === e.pointerId) {
+      this.trackDrag(e.clientX, e.clientY);
+      return;
+    }
+    if (this.down && this.down.id === e.pointerId) {
+      const distance = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
+      if (this.touchTimer !== undefined && distance <= 8) {
+        this.touchPoint.set(e.clientX, e.clientY);
+        e.stopPropagation();
+        return;
+      }
+      if (distance > 5) { this.cancelLongPress(); this.down = undefined; }
+    }
     if (e.pointerType === "touch" || this.pressed.size) return;
-    this.hoverPoint = { x: e.offsetX, y: e.offsetY }; this.invalidate();
+    this.modifier = e.ctrlKey || e.metaKey;
+    this.hoverPoint.set(e.offsetX, e.offsetY); this.hoverPending = true; this.invalidate();
   };
   private pointerUp = (e: PointerEvent) => {
+    this.cancelLongPress();
     this.pressed.delete(e.pointerId);
-    if (!this.model || this.lost || this.loadFailed) { this.down = undefined; return; }
-    if (this.down?.id === e.pointerId && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) <= 5) {
-      if (this.overlayPicks.size) {
-        this.raycaster.setFromCamera(new Vector2(e.offsetX / this.size.x * 2 - 1, 1 - e.offsetY / this.size.y * 2), this.rig.camera);
-        for (const pick of this.overlayPicks) if (pick(this.raycaster)) { this.down = undefined; return; }
+    this.tap = this.down?.id === e.pointerId && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) <= 5;
+    this.pressedPart = undefined;
+    if (this.drag?.pointer === e.pointerId) {
+      this.trackDrag(e.clientX, e.clientY);
+      this.tap = !this.drag.moved;
+      this.pressedPart = this.drag.part.entry.id;
+      this.endDrag();
+      if (this.tap) this.frameStructure(this.pressedPart);
+      else if (e.pointerType !== "touch") {
+        this.hoverPoint.set(e.offsetX, e.offsetY); this.hoverPending = true; this.invalidate();
       }
-      this.delegate.onPick(this.pick(e.offsetX, e.offsetY));
     }
     this.down = undefined;
   };
-  private cancelPointer = (e: PointerEvent) => { this.down = undefined; this.pressed.delete(e.pointerId); };
+  private click = (e: MouseEvent) => {
+    if (!this.tap || !this.model || this.lost) { this.doubleTarget = null; return; }
+    this.tap = false;
+    // The first click can frame the part before the second lands. Keep its target for the native double-click.
+    if (e.detail === 2 && this.doubleTarget) return;
+    this.doubleTarget = null;
+    let hit: string | null = this.pressedPart ?? null;
+    if (!hit) {
+      if (this.pickOverlay(e.offsetX, e.offsetY, true)) return;
+      hit = this.pick(e.offsetX, e.offsetY);
+      this.delegate.onPick(hit);
+    }
+    if (e.detail === 1 && hit && this.isPulled(hit)) this.doubleTarget = hit;
+  };
+  private doubleClick = () => {
+    if (this.doubleTarget) this.putBack(this.doubleTarget);
+    this.doubleTarget = null;
+  };
+  private cancelPointer = (e: PointerEvent) => {
+    if (!this.pressed.delete(e.pointerId)) return;
+    this.cancelLongPress();
+    if (this.drag?.pointer === e.pointerId) this.endDrag();
+    this.down = undefined; this.tap = false;
+  };
+  private lostCapture = (e: PointerEvent) => {
+    // Selecting on press can release capture during same-document hash navigation.
+    // Reclaim the held pointer; pointerup, pointercancel and window blur end the drag.
+    if (this.drag?.pointer === e.pointerId && this.pressed.has(e.pointerId)) {
+      try { this.canvas.setPointerCapture(e.pointerId); return; } catch { /* Pointer already ended. */ }
+    }
+    this.cancelPointer(e);
+  };
+  private cancelInput = () => {
+    this.cancelLongPress(); this.endDrag(); this.pressed.clear();
+    this.down = undefined; this.tap = false; this.doubleTarget = null;
+    this.modifier = false; this.clearHover(); this.updateCursor();
+  };
   private clearHover = () => {
-    this.hoverPoint = undefined;
+    this.hoverPending = false;
     if (this.hovered) {
       this.hovered = null;
+      this.updateCursor();
       this.delegate.onHover(null, { x: 0, y: 0, width: this.size.x, height: this.size.y });
       this.updateAppearance();
     }
   };
+
+  isPulled(id: StructureId) { return this.pulls?.offsets.has(id) ?? false; }
+  private advancePulls(time: number) {
+    this.pulls!.advance(this.rig.reducedMotion ? Infinity : time);
+    this.model!.positionParts(this.pulls!.offsets);
+    this.labelFrame = 0;
+  }
+  private startPullAnimation(id?: StructureId, travel?: Vector3) {
+    if (!this.pulls?.animating) return;
+    const part = id && this.model?.parts.get(id);
+    if (part && id === this.state.selection && travel) {
+      this.rig.fit(part.worldBounds.clone().translate(travel), undefined, false, this.model!.focusRadius(part));
+    }
+    if (this.rig.reducedMotion) this.advancePulls(Infinity);
+    this.invalidate();
+  }
+  pullOut(id: StructureId) {
+    if (this.drag?.part.entry.id === id) this.endDrag();
+    const travel = this.pulls?.pullOut(id, performance.now());
+    if (travel) this.startPullAnimation(id, travel);
+  }
+  putBack(id: StructureId) {
+    const offset = this.pulls?.offsets.get(id);
+    if (!offset) return;
+    if (this.drag?.part.entry.id === id) this.endDrag();
+    this.pulls!.putBack(id, performance.now());
+    this.startPullAnimation(id, offset.clone().negate());
+  }
+  reassemble() {
+    this.endDrag();
+    const selected = this.state.selection, offset = selected && this.pulls?.offsets.get(selected);
+    this.pulls?.reassemble(performance.now());
+    this.startPullAnimation(selected ?? undefined, offset ? offset.clone().negate() : undefined);
+  }
 
   /** Renderer-side feature adapters attach to the assembled model after ready. */
   get specimen() { return this.model; }
@@ -374,8 +579,14 @@ export class HeartEngine {
     this.projected.add(callback); this.invalidate();
     return () => { this.projected.delete(callback); };
   }
-  /** Give interactive annotation geometry first refusal on a completed canvas click. */
-  onOverlayPick(pick: (raycaster: Raycaster) => boolean) {
+  private pickOverlay(x: number, y: number, activate: boolean) {
+    if (!this.overlayPicks.size) return false;
+    this.pointerRay(x, y);
+    for (const pick of this.overlayPicks) if (pick(this.raycaster, activate)) return true;
+    return false;
+  }
+  /** Annotation geometry can block a drag without activating until the completed click. */
+  onOverlayPick(pick: (raycaster: Raycaster, activate: boolean) => boolean) {
     this.overlayPicks.add(pick);
     return () => { this.overlayPicks.delete(pick); };
   }
@@ -412,7 +623,7 @@ export class HeartEngine {
   get camera() { return this.rig.camera; }
   get controls() { return this.rig.controls; }
   dispose() {
-    this.disposed = true; cancelAnimationFrame(this.frame); this.events.abort();
+    this.disposed = true; cancelAnimationFrame(this.frame); this.events.abort(); this.cancelInput();
     this.density?.removeEventListener("change", this.watchDensity);
     this.observer.disconnect(); this.rig.dispose(); this.labels?.dispose(); this.callbacks.clear(); this.projected.clear(); this.overlayPicks.clear();
     this.warmVariants.forEach(mat => mat.dispose()); this.model?.dispose(); this.environment?.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss();

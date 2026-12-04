@@ -5,7 +5,7 @@ import type { HeartEngine, DisplayState, Status } from "../engine/HeartEngine";
 import type { View } from "../engine/camera";
 import { tissueToken, type Quality } from "../engine/model";
 import { DISEASE_BY_ID } from "./content";
-import { route } from "./router";
+import { route, type Route } from "./router";
 
 function preference<T extends string>(key: string, fallback: T, allowed: readonly T[]) {
   if (typeof window === "undefined") return signal<T>(fallback);
@@ -35,8 +35,11 @@ export function clearCondition() {
   if (route.peek().mode === "conditions") location.hash = "#/conditions";
   activeCondition.value = null;
 }
+// Heartbeat and the condition library have no structure segment in their routes.
+const inspected = signal<{ route: Route; id: string } | null>(null);
 export const selection = computed(() => {
-  const { mode, segments } = route.value;
+  const current = route.value, { mode, segments } = current;
+  if (inspected.value?.route === current) return inspected.value.id;
   if (mode === "conditions") return segments[1] ?? null;
   return mode === "explore" ? segments[0] ?? null : null;
 });
@@ -47,6 +50,17 @@ export const cut = signal<DisplayState["cut"]>({ plane: null, depth: 0, flip: fa
 export const viewName = signal<View | "free">("anterior");
 export const status = signal<Status>("loading");
 export const viewer = signal<HeartEngine | undefined>(undefined);
+export const pulledIds = signal<ReadonlySet<string>>(new Set());
+export const pullAnnouncement = signal("");
+effect(() => { route.value; selection.value; pullAnnouncement.value = ""; });
+export function onPullChange(ids: readonly string[], pulled: boolean) {
+  const next = new Set(pulledIds.peek());
+  for (const id of ids) {
+    if (pulled) next.add(id); else next.delete(id);
+  }
+  pulledIds.value = next;
+  pullAnnouncement.value = ids.map(id => CATALOG_BY_ID[id].name + (pulled ? " pulled out." : " put back.")).join(" ");
+}
 export const drawer = signal(false);
 export const sheet = signal(false);
 
@@ -69,6 +83,12 @@ export function select(id: string | null) {
       if (hidden.value.has(parent)) toggleLayer(parent);
     }
     if (hidden.value.has(category)) toggleLayer(category);
+  }
+  const current = route.peek();
+  if (current.mode === "heartbeat" || (current.mode === "conditions" && !current.segments.length)) {
+    if (id && selection.peek() === id) viewer.value?.frameStructure(id);
+    inspected.value = id ? { route: current, id } : null;
+    return;
   }
   const base = route.value.mode === "conditions" && activeCondition.value ? "#/conditions/" + activeCondition.value : "#/explore";
   const hash = base + (id ? "/" + id : "");

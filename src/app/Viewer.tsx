@@ -2,7 +2,7 @@ import { effect } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { CATALOG_BY_ID } from "../data/catalog";
 import { HeartEngine } from "../engine/HeartEngine";
-import { displayState, drawer, status, viewer, viewName } from "./state";
+import { displayState, drawer, onPullChange, pulledIds, select, selection, status, viewer, viewName } from "./state";
 import { MODES } from "./modes";
 import { route } from "./router";
 import { Toolbar } from "./Toolbar";
@@ -17,7 +17,11 @@ export function Viewer() {
   useEffect(() => {
     const tip = tooltip.current!;
     const engine = HeartEngine.create(canvas.current!, labels.current!, displayState(), {
-      onPick: id => MODES.find(m => m.id === route.peek().mode)?.onPick?.(id),
+      onPick(id, pulling) {
+        if (pulling || selection.peek()) select(id);
+        else MODES.find(m => m.id === route.peek().mode)?.onPick?.(id);
+      },
+      onPullChange,
       onStatus: s => { status.value = s; }, onView: view => { viewName.value = view; },
       onHover(id, { x, y, width, height }) {
         tip.hidden = !id;
@@ -32,7 +36,7 @@ export function Viewer() {
     });
     viewer.value = engine;
     const stop = effect(() => { const state = displayState(); engine?.setState(state); });
-    return () => { stop(); viewer.value = undefined; engine?.dispose(); };
+    return () => { stop(); viewer.value = undefined; engine?.dispose(); pulledIds.value = new Set(); };
   }, [attempt, HeartEngine]);
   const s = status.value;
   const [lostRetry, setLostRetry] = useState(false);

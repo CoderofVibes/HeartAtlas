@@ -37,23 +37,36 @@ export function showCondition(engine: HeartEngine, disease: Disease, host: HTMLE
   engine.setTint(baseTints);
   const group = new Group(), cleanup: (() => void)[] = [];
   const annotations: { button: HTMLButtonElement; line: HTMLSpanElement; point: Vector3 }[] = [];
+  const anchors: { mesh: Mesh; local: Vector3; world: Vector3 }[] = [];
+  const placeGlyphs: (() => void)[] = [];
   const pickable: Mesh[] = [];
   const { time, shimmer, dispose } = decorateSurfaces(engine.specimen!, disease, tints);
   cleanup.push(dispose);
+  function attach(anchor: Anchor) {
+    const world = engine.resolveAnchor(anchor);
+    if (!world) return;
+    const mesh = engine.specimen!.parts.get(anchor.structureId)!.mesh;
+    anchors.push({ mesh, world, local: mesh.worldToLocal(world.clone()) });
+    return world;
+  }
   function add(kind: Kind, anchor: Anchor, toward?: Anchor, marker?: LesionMarker, scale = 1) {
-    const start = engine.resolveAnchor(anchor);
+    const start = attach(anchor);
     if (!start) return;
     const material = new MeshBasicMaterial({ color: kind === "jet" || kind === "shunt" ? "#60cfed" : "#f6bd71",
       transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
     const mesh = new Mesh(glyphs[kind](), material);
-    mesh.position.copy(start); mesh.scale.setScalar(scale); mesh.renderOrder = 6;
-    const end = toward && engine.resolveAnchor(toward);
-    if (end) {
-      const direction = end.clone().sub(start), length = direction.length();
-      mesh.position.lerp(end, 0.5);
-      mesh.scale.y = length / (kind === "shunt" ? 0.06 : 0.07);
-      mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
-    }
+    mesh.scale.setScalar(scale); mesh.renderOrder = 6;
+    const end = toward && attach(toward), direction = new Vector3(), up = new Vector3(0, 1, 0);
+    const place = () => {
+      mesh.position.copy(start);
+      if (end) {
+        direction.subVectors(end, start);
+        mesh.position.lerp(end, 0.5);
+        mesh.scale.y = direction.length() / (kind === "shunt" ? 0.06 : 0.07);
+        mesh.quaternion.setFromUnitVectors(up, direction.normalize());
+      }
+    };
+    place(); placeGlyphs.push(place);
     group.add(mesh);
     cleanup.push(() => { mesh.geometry.dispose(); material.dispose(); });
     if (marker) {
@@ -79,14 +92,25 @@ export function showCondition(engine: HeartEngine, disease: Disease, host: HTMLE
   }
   engine.addOverlay(group);
   cleanup.push(engine.warmFeatureMaterials());
-  cleanup.push(engine.onOverlayPick(ray => {
+  cleanup.push(engine.onOverlayPick((ray, selectMarker) => {
     const hit = ray.intersectObjects(pickable, false)[0];
     if (!hit) return false;
-    activate(hit.object.userData.markerId);
+    if (selectMarker) activate(hit.object.userData.markerId);
     return true;
   }));
   const projected = new Vector3();
   cleanup.push(engine.afterDraw(() => {
+    // Overview markers can span two independently moving structures during reassembly.
+    let moved = false;
+    for (const { mesh, local, world } of anchors) {
+      projected.copy(local).applyMatrix4(mesh.matrixWorld);
+      if (!world.equals(projected)) { world.copy(projected); moved = true; }
+    }
+    if (moved) {
+      for (const place of placeGlyphs) place();
+      group.updateMatrixWorld(true);
+      engine.requestDraw();
+    }
     const w = host.clientWidth, h = host.clientHeight, occupied: { x: number; y: number; width: number }[] = [];
     for (const { button, line, point } of annotations) {
       projected.copy(point).project(engine.camera);

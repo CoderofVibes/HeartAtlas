@@ -38,6 +38,7 @@ export interface Part {
   physical: MeshPhysicalMaterial;
   simple: MeshPhongMaterial;
   ghost: MeshPhongMaterial;
+  homeGhost?: Mesh<BufferGeometry, MeshPhongMaterial>;
 }
 /** Feature-owned material copies isolate shader uniforms and preserve warmed Explore programs.
  * style() may swap quality or ghost materials while an adapter is mounted. */
@@ -46,10 +47,12 @@ export function featureMaterial<K extends "physical" | "simple" | "ghost">(part:
   material.onBeforeCompile = original.onBeforeCompile;
   material.customProgramCacheKey = original.customProgramCacheKey;
   part[slot] = material;
+  if (slot === "ghost" && part.homeGhost) part.homeGhost.material.needsUpdate = true;
   if (part.mesh.material === original) part.mesh.material = material;
   return { material, dispose() {
     if (part.mesh.material === material) part.mesh.material = original;
     part[slot] = original;
+    if (slot === "ghost" && part.homeGhost) part.homeGhost.material.needsUpdate = true;
     // A replacement adapter compiles against the same live programs during this layout pass.
     queueMicrotask(() => material.dispose());
   } };
@@ -122,6 +125,7 @@ export class HeartModel {
   get displayAnatomy() { return this.posedAnatomy ?? this.anatomy; }
   readonly bounds: Box3;
   readonly radius: number;
+  private static readonly assembled: ReadonlyMap<string, Vector3> = new Map();
   /** World-space bounding sphere about the part's box center, with context for small selections. */
   focusRadius(part: Part) {
     const geometry = part.mesh.geometry;
@@ -200,7 +204,8 @@ export class HeartModel {
   }
 
   style(selection: string | null, hovered: string | null, hidden: ReadonlySet<StructureCategory>, xray: boolean,
-    quality: Quality, palette: Palette, tints: Map<string, Tint>, planes: import("three").Plane[]) {
+    quality: Quality, palette: Palette, tints: Map<string, Tint>, planes: import("three").Plane[],
+    offsets = HeartModel.assembled) {
     for (const part of this.parts.values()) {
       const { entry, mesh } = part, selected = entry.id === selection;
       const ghosted = selection ? !selected : xray && !entry.internal;
@@ -209,7 +214,6 @@ export class HeartModel {
       part.group.visible = !hidden.has(entry.category) && (!anchor ||
         (!hidden.has(anchor.category) && (!selection || selected || anchor.id === selection)));
       const affectedPin = !!part.pin && !!tint && tint.opacity === undefined && !selection;
-      part.group.position.copy(part.surface.center);
       part.group.scale.setScalar(tint?.scale ?? 1);
       const mat = ghosted ? part.ghost : quality === "high" ? part.physical : part.simple;
       // CSS hex strings are decoded from sRGB by Color before linear-light mixing.
@@ -232,9 +236,41 @@ export class HeartModel {
       mat.stencilRef = 1;
       mat.stencilFunc = ghosted ? NotEqualStencilFunc : AlwaysStencilFunc;
       mat.stencilZPass = selected ? ReplaceStencilOp : KeepStencilOp;
-      mat.clippingPlanes = selected ? null : planes;
+      const pulled = offsets.has(entry.id);
+      mat.clippingPlanes = selected || pulled || (anchor && offsets.has(anchor.id)) ? null : planes;
       mesh.renderOrder = affectedPin ? 5 : ghosted ? 2 : 0;
       mesh.material = mat;
+      if (pulled && !part.homeGhost) {
+        const material = ghostMaterial();
+        material.opacity = 0.075;
+        // Use the same condition or heartbeat vertex shader as the tissue at its home pose.
+        material.onBeforeCompile = (shader, renderer) => part.ghost.onBeforeCompile(shader, renderer);
+        material.customProgramCacheKey = () => part.ghost.customProgramCacheKey();
+        part.homeGhost = new Mesh(mesh.geometry, material);
+        part.homeGhost.raycast = () => {};
+        part.homeGhost.renderOrder = 2;
+        part.group.add(part.homeGhost);
+      }
+      if (part.homeGhost) {
+        part.homeGhost.visible = pulled;
+        part.homeGhost.material.color.copy(mat.color);
+        part.homeGhost.material.clippingPlanes = planes;
+        part.homeGhost.material.stencilWrite = !!selection;
+        part.homeGhost.material.stencilRef = 1;
+        part.homeGhost.material.stencilFunc = NotEqualStencilFunc;
+      }
+    }
+    this.positionParts(offsets);
+  }
+  positionParts(offsets: ReadonlyMap<string, Vector3>) {
+    // Atlas geometry is in metres under a uniformly scaled, translated root.
+    for (const part of this.parts.values()) {
+      part.group.position.copy(part.surface.center);
+      const offset = offsets.get(part.entry.id);
+      if (!offset) continue;
+      part.group.position.addScaledVector(offset, 1 / this.root.scale.x);
+      part.homeGhost?.position.copy(part.mesh.position)
+        .addScaledVector(offset, -1 / (this.root.scale.x * part.group.scale.x));
     }
     // Keep each pin on its parent when a condition expands or narrows the underlying tissue.
     for (const part of this.parts.values()) {
@@ -280,6 +316,7 @@ export class HeartModel {
     for (const p of this.parts.values()) {
       p.mesh.geometry.dispose(); p.proxy?.geometry.dispose();
       p.physical.dispose(); p.simple.dispose(); p.ghost.dispose();
+      p.homeGhost?.material.dispose();
     }
   }
 }

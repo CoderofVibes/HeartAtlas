@@ -21,8 +21,10 @@ nothing to install.
 Links can point at a view, for example `#/explore/mitral_valve`, `#/conditions/aortic-stenosis` or
 `#/heartbeat/third-degree-av-block`.
 
-**Controls:** drag to turn, scroll to zoom, right-drag to pan. With the 3D view focused: arrow keys turn, Shift with
-an arrow pans, `+` and `−` zoom, `0` resets, Escape clears the selection. In Heartbeat, Space plays and pauses.
+**Controls:** drag to turn, scroll to zoom, right-drag to pan. Ctrl + drag (Cmd + drag on Mac) or long-press and drag
+on touch to pull a part out. Double-click it to put it back, or use **Pull out** and **Put back** in its info panel.
+**Reassemble** returns all moved parts. With the 3D view focused, arrow keys turn, Shift with an arrow pans,
+`+` and `−` zoom, `0` resets the camera, and Escape clears the selection. In Heartbeat, Space plays and pauses.
 
 ## Run it locally
 

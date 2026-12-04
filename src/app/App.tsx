@@ -4,7 +4,7 @@ import { CATALOG_BY_ID } from "../data/catalog";
 import { Icon } from "./Icons";
 import { MODES } from "./modes";
 import { route } from "./router";
-import { activeCondition, clearCondition, disease, drawer, hidden, select, selectedEntry, sheet, theme, toggleLayer } from "./state";
+import { activeCondition, clearCondition, disease, drawer, hidden, pullAnnouncement, select, selectedEntry, sheet, theme, toggleLayer } from "./state";
 import { Viewer } from "./Viewer";
 
 function Modal({ label, onClose, children, drawerStyle = false }: { label: string; onClose: () => void; children: ComponentChildren; drawerStyle?: boolean }) {
@@ -70,7 +70,7 @@ export function App() {
         <div id="info-body" hidden={narrow && !sheet.value}><Info /></div>
       </aside>
     </div>
-    <div class="sr-only" aria-live="polite" aria-atomic="true">{entry ? entry.name + " selected." : (mode.id === "conditions" ? disease.value?.name ?? "Condition library" : mode.label)}</div>
+    <div class="sr-only" aria-live="polite" aria-atomic="true">{pullAnnouncement.value || (entry ? entry.name + " selected." : (mode.id === "conditions" ? disease.value?.name ?? "Condition library" : mode.label))}</div>
     {narrow && drawer.value && <Modal label={mode.browserLabel ?? "Structures"} drawerStyle onClose={() => { drawer.value = false; }}><LeftPanel /></Modal>}
     {about && <Modal label="About Heart Atlas" onClose={() => setAbout(false)}><Credits /></Modal>}
   </div>;

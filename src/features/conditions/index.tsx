@@ -5,7 +5,7 @@ import { CATALOG, CATALOG_BY_ID } from "../../data/catalog";
 import type { Disease, DiseaseCategory } from "../../data/types";
 import { DISEASES, DISEASE_BY_ID, getSource, getStructureContent, RHYTHM_BY_ID } from "../../app/content";
 import { Icon } from "../../app/Icons";
-import { StructureInfo } from "../../app/InfoPanel";
+import { InfoPanel, PullButton, StructureInfo } from "../../app/InfoPanel";
 import type { AtlasMode } from "../../app/modes";
 import { disease, drawer, select, selectedEntry, sheet, viewer } from "../../app/state";
 import { territory } from "./territory";
@@ -101,12 +101,14 @@ function Overview({ d }: { d: Disease }) {
 
 function Panel() {
   const d = disease.value, entry = selectedEntry.value;
+  if (!d && entry) return <InfoPanel />;
   if (!d) return <article class="welcome"><div class="panel-symbol"><Icon name="book" /></div><h2>Conditions</h2>
     <p>Choose a condition to see where it affects the heart and how those changes explain the clinical findings.</p></article>;
   if (!entry) return <Overview key={d.id} d={d} />;
   const effect = d.affected.find(item => item.structureId === entry.id);
   return <div class="info-scroll" key={entry.id}><article class="details condition-details">
     <h2>{entry.name} in {d.name}</h2>
+    <PullButton />
     {effect ? <><p class="aliases">{effect.role === "primary" ? "Primary" : "Secondary"} involvement · Severity {effect.severity}/3</p>
       <p class="summary">{effect.effect}</p><section class="content-section"><h3>Symptoms and signs</h3><List items={effect.symptoms}/></section></> :
       <><h3 class="content-section">Not directly affected in {d.name}</h3><p>{getStructureContent(entry.id)?.summary}</p></>}

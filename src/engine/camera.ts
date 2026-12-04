@@ -43,6 +43,18 @@ export class CameraRig {
     this.invalidate();
   };
   interrupt = () => { this.animation = undefined; };
+  hold() {
+    this.userMove();
+    const { camera, controls } = this;
+    const eye = camera.position.clone(), target = controls.target.clone();
+    controls.enableDamping = false;
+    controls.update();
+    camera.position.copy(eye); controls.target.copy(target); controls.update();
+    controls.enableDamping = !this.motion.matches;
+    controls.enabled = false;
+    camera.updateMatrixWorld();
+  }
+  get reducedMotion() { return this.motion.matches; }
   get animating() { return !!this.animation; }
   orientation(): View | "free" {
     const direction = this.camera.position.clone().sub(this.controls.target).normalize();
@@ -57,6 +69,7 @@ export class CameraRig {
     }
   }
   fit(box: Box3, view?: View | Vector3, instant = false, focusRadius?: number) {
+    if (!this.controls.enabled) return;
     // The camera's viewport is the space between the panels. Project all eight corners
     // into its basis and reserve a margin inside that viewport for the floating tools.
     const { camera, controls } = this;
@@ -96,10 +109,12 @@ export class CameraRig {
     this.invalidate();
   }
   tick(time: number) {
+    if (!this.controls.enabled) return false;
     if (this.animation && !this.animation(time)) this.animation = undefined;
     return this.controls.update() || !!this.animation;
   }
   key(key: string, shift: boolean) {
+    if (!this.controls.enabled) return false;
     const c = this.controls;
     const steps: Record<string, () => void> = {
       ArrowLeft: () => shift ? c.pan(24, 0) : c.rotateLeft(0.16),

@@ -14,6 +14,7 @@ const paths = {
   cut: "m3 15 12-12 6 6L9 21Zm4-4 6 6m-2-10 6 6",
   label: "M3 4h9l9 9-8 8-10-10V4Zm4 4h.1",
   reset: "M4 5v6h6M4.5 10a8 8 0 1 1 .5 6",
+  reassemble: "m2 3 5 5m-4 0h4V4m15-1-5 5m4 0h-4V4M8 12l4-2 4 2v6l-4 2-4-2v-6Zm0 0 4 2 4-2m-4 2v6",
   quality: "M4 18v-4h3v4Zm6 0V9h3v9Zm6 0V4h3v14Z",
   check: "m4 12 5 5L20 6", flip: "M3 7h15l-4-4m7 14H6l4 4M12 7v10",
   cursor: "m5 3 14 10-7 1-3 7-4-18Z", orbit: "M20 8c4 5-2 9-8 9S1 13 3 10c2-4 10-6 16-3m-3-3 4 3-4 2",
