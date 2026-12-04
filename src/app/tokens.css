@@ -1,0 +1,50 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0f14;
+  --surface: #121821;
+  --surface-2: #18212c;
+  --text: #e8eef5;
+  --text-dim: #9fb0c3;
+  --accent: #ff6b7d;
+  --oxygenated: #e5484d;
+  --deoxygenated: #5b9bff;
+  --conduction: #ffd166;
+  --parasympathetic: #38d6c4;
+  --sympathetic: #b48cff;
+  --ventricles: #9c3b34;
+  --atria: #b0524a;
+  --septum: #8f3a3a;
+  --papillary: #a8473c;
+  --valve: #e9dcc9;
+  --aorta: #c8413b;
+  --pulmonary-veins: #c9544d;
+  --coronary-artery: #e0483f;
+  --pulmonary-arteries: #4a6fb5;
+  --venae-cavae: #3f5fa8;
+  --coronary-vein: #3d63b8;
+  --plexus: #e6d38a;
+  --pin: #e4d7b3;
+  --divider: color-mix(in srgb, var(--text-dim) 18%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --shadow-ink: #000;
+  --shadow: 0 2px 5px color-mix(in srgb, var(--shadow-ink) 14%, transparent), 0 10px 36px color-mix(in srgb, var(--shadow-ink) 21%, transparent);
+  --target: 40px;
+  --left: clamp(230px, 19.33vw, 280px);
+  --right: clamp(290px, 26.35vw, 390px);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #eef1f5;
+  --text: #16202b;
+  --text-dim: #52606f;
+  --accent: #c8283e;
+  --oxygenated: #c62a2f;
+  --deoxygenated: #2f6fd6;
+  --conduction: #a86b00;
+  --parasympathetic: #0c8f80;
+  --sympathetic: #6f42c1;
+  --shadow-ink: #506077;
+}
+@media (pointer: coarse), (max-width: 999px) { :root { --target: 44px; } }

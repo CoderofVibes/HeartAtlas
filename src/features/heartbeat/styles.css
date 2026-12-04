@@ -1,0 +1,27 @@
+.heartbeat-controls { padding: 24px 16px; gap: 14px; overflow: auto; overscroll-behavior: contain; }
+.heartbeat-controls .field { margin: 0; font-size: 13px; gap: 6px; }
+.heartbeat-controls .play-control { background: var(--accent-soft); color: var(--accent); border-radius: 8px; font-weight: 650; }
+.overlay-check { display: flex; align-items: center; gap: 8px; min-height: var(--target); }
+.overlay-check input { accent-color: var(--accent); }
+.heartbeat-controls small { color: var(--text-dim); margin-top: -12px; }
+.heartbeat-details h2 { margin-top: 12px; }
+.heartbeat-details ol { padding-left: 21px; color: var(--text-dim); }
+.heartbeat-details li { padding: 5px 0 5px 4px; line-height: 1.65; }
+.ecg-panel { --ecg-trace: #9ce4ce; --ecg-grid: #24363b; --ecg-grid-bold: #3e5357;
+  flex: none; padding: 9px 13px 12px; background: var(--surface); border-top: 1px solid var(--divider); }
+[data-theme="light"] .ecg-panel { --ecg-trace: #193c34; --ecg-grid: #ecd6d7; --ecg-grid-bold: #d7aaaf; }
+.cycle { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 6px; font-size: 12px; }
+.mobile-play { display: none; border-radius: 6px; color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 999px) { .mobile-play { display: block; } .cycle { align-items: center; } }
+.cycle span { color: var(--text-dim); }
+.ecg-body { display: grid; grid-template-columns: minmax(0,1fr) minmax(112px, 22%); gap: 12px; align-items: center; }
+.ecg-paper { min-width: 0; position: relative; border-radius: 6px; overflow: hidden; background: var(--bg); }
+.ecg-paper span { position: absolute; left: 5px; top: 3px; color: var(--text); background: var(--bg); font-size: 10px; padding: 1px 3px; z-index: 1; }
+.ecg-paper canvas { display: block; width: 100%; height: clamp(104px, 19vh, 160px); }
+.ecg-paper.high-amplitude canvas { min-height: 164px; }
+.ecg-measures { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.ecg-measures h3 { font-size: 12px; }
+.ecg-measures strong { font-size: 20px; }
+.ecg-measures span, .ecg-measures small { color: var(--text-dim); font-size: 11px; }
+@media (max-height: 650px) { .ecg-paper canvas { height: 88px; } .ecg-panel { padding-block: 4px; } }
+@media (max-width: 600px) { .ecg-paper canvas { height: 112px; } .ecg-panel { padding-inline: 7px; } .ecg-body { gap: 6px; } .cycle { font-size: 11px; } }

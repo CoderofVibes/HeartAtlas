@@ -1,0 +1,7 @@
+node_modules/
+dist/
+tools/codex/work/
+*.log
+.DS_Store
+Thumbs.db
+source-models/*.glb

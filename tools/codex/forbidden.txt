@@ -1,0 +1,7 @@
+# Never editable by a build job in this project (added to the runner's built-in list).
+^source-models/
+^public/models/
+^tools/
+^docs/
+^package\.json$
+^package-lock\.json$

@@ -1,0 +1,2 @@
+# Job 03 (clinical content): may change only these paths. Anything else is forbidden.
+^(?!src/data/diseases/|src/data/diseases\.test\.ts$|src/data/rhythms\.ts$|src/data/rhythms\.test\.ts$|src/data/sources\.clinical\.ts$)

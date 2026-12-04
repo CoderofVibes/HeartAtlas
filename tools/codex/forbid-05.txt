@@ -1,0 +1,8 @@
+# Job 05 (territories and review fixes): everything in forbidden.txt, plus the data folder.
+^source-models/
+^public/models/
+^tools/
+^docs/
+^package\.json$
+^package-lock\.json$
+^src/data/

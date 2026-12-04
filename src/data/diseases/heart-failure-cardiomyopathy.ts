@@ -1,0 +1,847 @@
+import type { Disease } from "../types";
+
+export const HEART_FAILURE_CARDIOMYOPATHY: Disease[] = [
+  {
+    id: "heart-failure-reduced-ef",
+    name: "Heart failure with reduced ejection fraction",
+    abbr: "HFrEF",
+    category: "heart-failure-cardiomyopathy",
+    summary: "Impaired LV contraction reduces forward flow and raises filling pressures. The clinical syndrome includes congestion or low output with an LV ejection fraction of 40% or less.",
+    pathophysiology: [
+      "Loss of functioning muscle or diffuse myocyte dysfunction reduces stroke volume. More blood remains after systole. Ventricular dilation initially helps maintain output, then increases wall stress.",
+      "Sympathetic and renin–angiotensin–aldosterone activation promotes vasoconstriction and salt retention. Rising left atrial and pulmonary venous pressures drive fluid into the lungs.",
+    ],
+    etiology: [
+      "Prior myocardial infarction or ischemic cardiomyopathy.",
+      "Dilated cardiomyopathy, chronic valve disease or cardiotoxic exposure.",
+    ],
+    symptoms: [
+      "Exertional fatigue from limited cardiac output.",
+      "Orthopnea and nocturnal breathlessness from pulmonary congestion.",
+    ],
+    signs: [
+      "Displaced apical impulse and an apical third heart sound (S3).",
+      "Crackles and, with systemic congestion, jugular venous distention and edema.",
+    ],
+    hemodynamics: ["LV end-systolic volume rises. Elevated LV filling pressure increases pulmonary capillary wedge pressure."],
+    diagnostics: [
+      {
+        test: "Echocardiography",
+        finding: "Quantifies ejection fraction, chamber size, wall motion and functional valve disease.",
+      },
+      {
+        test: "Natriuretic peptides and chest radiograph",
+        finding: "BNP or NT-proBNP often rises with wall stress. Radiography may show interstitial edema or effusions.",
+      },
+    ],
+    treatment: [
+      {
+        category: "lifestyle",
+        items: ["Daily weights and individualized sodium intake help track fluid retention."],
+      },
+      {
+        category: "medication",
+        items: [
+          "Disease-modifying therapy includes sacubitril/valsartan or an appropriate renin–angiotensin system alternative, and an evidence-based beta blocker such as carvedilol.",
+          "A mineralocorticoid receptor antagonist such as spironolactone and an SGLT2 inhibitor such as dapagliflozin complete the four foundational classes when tolerated.",
+          "Loop diuretics such as furosemide relieve congestion.",
+        ],
+      },
+      {
+        category: "device",
+        items: ["Selected patients with persistent LV dysfunction qualify for an implantable defibrillator or cardiac resynchronization after medical optimization."],
+      },
+    ],
+    complications: ["Pulmonary edema.", "Ventricular arrhythmia, renal dysfunction or cardiogenic shock."],
+    pearls: [
+      "An S3 follows S2 during rapid filling of a volume-loaded ventricle.",
+      "Loop diuretics relieve congestion while foundational therapies improve outcomes.",
+      "Ischemic evaluation helps identify a potentially treatable cause.",
+    ],
+    affected: [
+      {
+        structureId: "left_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "Weak contraction leaves a large residual volume, often followed by dilation.",
+        symptoms: ["Limited forward flow causes exertional fatigue and a displaced impulse."],
+        change: { type: "hypokinetic" },
+      },
+      {
+        structureId: "left_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "High LV filling pressure transmits back across the open mitral valve.",
+        symptoms: ["Pulmonary back pressure causes orthopnea and nocturnal dyspnea."],
+        change: { type: "dilate", amount: 0.45 },
+      },
+      {
+        structureId: "pulmonary_vein_L_sup",
+        role: "secondary",
+        severity: 2,
+        effect: "Elevated pressure reaches the pulmonary veins and capillary bed.",
+        symptoms: ["Interstitial fluid causes breathlessness and inspiratory crackles."],
+        change: { type: "congested" },
+      },
+      {
+        structureId: "mitral_valve",
+        role: "secondary",
+        severity: 2,
+        effect: "LV remodeling can tether the leaflets and widen the annulus.",
+        symptoms: ["Secondary regurgitation may produce an apical systolic murmur."],
+        change: { type: "regurgitant" },
+      },
+    ],
+    markers: [
+      {
+        id: "pump-failure",
+        kind: "focus",
+        label: "Impaired LV contraction",
+        description: "Reduced systolic shortening leaves more blood in the ventricle.",
+        anchor: { structureId: "left_ventricle", dir: [1, -0.3, 0.2] },
+      },
+    ],
+    rhythmIds: ["sinus-rhythm", "left-bundle-branch-block"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: ["s3"],
+      murmurs: [
+        {
+          name: "Secondary mitral regurgitation murmur",
+          timing: "systolic",
+          phase: "holo",
+          shape: "plateau",
+          pitch: "high",
+          grade: 2,
+          quality: "Blowing",
+          bestHeardAt: "mitral",
+          radiation: "Left axilla",
+          maneuvers: "Louder with handgrip. Softer during Valsalva strain.",
+        },
+      ],
+      description: "An apical S3 follows S2 during rapid early filling of a dilated LV. A soft apical holosystolic murmur of secondary mitral regurgitation may radiate to the axilla.",
+    },
+    sourceIds: ["hf-guideline", "braunwald", "bates"],
+  },
+  {
+    id: "heart-failure-preserved-ef",
+    name: "Heart failure with preserved ejection fraction",
+    abbr: "HFpEF",
+    category: "heart-failure-cardiomyopathy",
+    summary: "A poorly relaxing or stiff LV requires high filling pressure despite an ejection fraction of at least 50%. Elevated filling pressures at rest or with exercise link symptoms to cardiac dysfunction.",
+    pathophysiology: [
+      "Hypertension, aging and metabolic disease can impair relaxation and increase stiffness. A small increase in end-diastolic volume then produces a large rise in LV pressure.",
+      "During exercise, filling time shortens and pulmonary venous pressure rises further. Tachycardia or loss of atrial contraction can precipitate sudden congestion.",
+    ],
+    etiology: [
+      "Long-standing hypertension and aging.",
+      "Obesity, diabetes, chronic kidney disease and atrial fibrillation commonly coexist.",
+    ],
+    symptoms: ["Exertional dyspnea and reduced exercise tolerance.", "Orthopnea during volume overload."],
+    signs: ["Crackles or edema when congested.", "An S4 can be audible in sinus rhythm with a stiff LV."],
+    hemodynamics: ["Preserved ejection fraction coexists with elevated LV filling and pulmonary venous pressures, sometimes only on exertion."],
+    diagnostics: [
+      {
+        test: "Echocardiography",
+        finding: "Preserved EF with impaired relaxation, elevated filling pressure estimates or left atrial enlargement supports the syndrome.",
+      },
+      {
+        test: "BNP or NT-proBNP",
+        finding: "Elevation supports cardiac congestion. Levels may be comparatively low in obesity.",
+      },
+      {
+        test: "Exercise hemodynamics",
+        finding: "A rise in pulmonary capillary wedge pressure during exertion can clarify otherwise unexplained dyspnea.",
+      },
+    ],
+    treatment: [
+      { category: "lifestyle", items: ["Exercise and management of obesity improve functional capacity."] },
+      {
+        category: "medication",
+        items: [
+          "SGLT2 inhibitors such as empagliflozin reduce heart failure events. Loop diuretics such as furosemide treat fluid overload.",
+          "Treat hypertension and address atrial fibrillation, coronary disease and other contributors.",
+        ],
+      },
+    ],
+    complications: ["Acute pulmonary edema.", "Atrial fibrillation and pulmonary hypertension."],
+    pearls: [
+      "Preserved EF alone cannot establish HFpEF.",
+      "An S4 requires organized atrial contraction.",
+      "Exercise may unmask high filling pressures when resting measurements are inconclusive.",
+    ],
+    affected: [
+      {
+        structureId: "left_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "Reduced compliance shifts diastolic filling to higher pressure.",
+        symptoms: ["Atrial contraction into the stiff chamber may generate an S4."],
+        change: { type: "hypertrophy", amount: 0.4 },
+      },
+      {
+        structureId: "left_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "Sustained high filling pressure enlarges the atrium.",
+        symptoms: ["Stretch predisposes to atrial fibrillation with palpitations."],
+        change: { type: "dilate", amount: 0.5 },
+      },
+      {
+        structureId: "pulmonary_vein_L_sup",
+        role: "secondary",
+        severity: 2,
+        effect: "Pressure from the left atrium transmits to the pulmonary veins.",
+        symptoms: ["Exertion brings on dyspnea as pulmonary capillary pressure rises."],
+        change: { type: "congested" },
+      },
+    ],
+    markers: [
+      {
+        id: "stiff-lv",
+        kind: "focus",
+        label: "Stiff LV myocardium",
+        description: "This hypertensive phenotype fills at high pressure despite preserved EF.",
+        anchor: { structureId: "left_ventricle", dir: [1, 0, 0] },
+      },
+    ],
+    rhythmIds: ["sinus-rhythm", "atrial-fibrillation"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: ["s4"],
+      murmurs: [],
+      description: "With sinus rhythm, a low-pitched apical S4 may immediately precede S1.",
+    },
+    sourceIds: ["hf-guideline", "braunwald", "bates"],
+  },
+  {
+    id: "right-heart-failure",
+    name: "Right heart failure",
+    aka: ["Right ventricular failure"],
+    category: "heart-failure-cardiomyopathy",
+    summary: "The RV cannot deliver venous return to the lungs without high systemic venous pressure. Cor pulmonale describes RV disease caused by pulmonary disease or pulmonary vascular hypertension.",
+    pathophysiology: [
+      "Elevated pulmonary pressure, RV injury or volume overload impairs RV ejection. A pressure-loaded RV may first hypertrophy, then dilate as contraction fails.",
+      "Right atrial and systemic venous pressure rises, congesting the liver and dependent tissues. Reduced pulmonary blood flow also limits LV filling and exercise output.",
+    ],
+    etiology: [
+      "Left-sided heart failure with secondary pulmonary hypertension.",
+      "Chronic hypoxic lung disease or pulmonary vascular disease causing cor pulmonale.",
+      "RV infarction or acute pulmonary embolism.",
+    ],
+    symptoms: ["Leg swelling, abdominal fullness and early satiety.", "Fatigue or dyspnea on exertion."],
+    signs: [
+      "Elevated jugular venous pressure and a positive hepatojugular reflux.",
+      "Pitting edema, hepatomegaly and a parasternal RV heave.",
+    ],
+    hemodynamics: ["Right atrial pressure rises. In isolated precapillary cor pulmonale, wedge pressure is generally normal."],
+    diagnostics: [
+      {
+        test: "Echocardiography",
+        finding: "Assesses RV dilation and systolic function, tricuspid regurgitation and estimated pulmonary pressure.",
+      },
+      {
+        test: "Right heart catheterization",
+        finding: "Defines right-sided pressures, output and wedge pressure when the cause is uncertain.",
+      },
+    ],
+    treatment: [
+      {
+        category: "medication",
+        items: [
+          "Loop diuretics such as furosemide relieve systemic congestion with attention to RV preload.",
+          "Treat the underlying cause. Supplemental oxygen is indicated for qualifying hypoxemia in chronic lung disease.",
+        ],
+      },
+      {
+        category: "lifestyle",
+        items: ["Smoking cessation and pulmonary rehabilitation address chronic lung disease when present."],
+      },
+    ],
+    complications: ["Congestive hepatopathy and ascites.", "Renal venous congestion and low output."],
+    pearls: [
+      "Left heart disease commonly leads to RV failure.",
+      "Isolated RV failure can produce marked venous congestion with clear lungs.",
+      "Cor pulmonale refers specifically to a pulmonary cause of right heart dysfunction.",
+    ],
+    affected: [
+      {
+        structureId: "right_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "A failing RV dilates and delivers less blood to the pulmonary circulation.",
+        symptoms: ["A parasternal heave and exertional fatigue accompany RV dysfunction."],
+        change: { type: "dilate", amount: 0.7 },
+      },
+      {
+        structureId: "right_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "RV filling pressure raises right atrial pressure.",
+        symptoms: ["Jugular venous distention reflects high atrial pressure."],
+        change: { type: "dilate", amount: 0.45 },
+      },
+      {
+        structureId: "inferior_vena_cava_a",
+        role: "secondary",
+        severity: 2,
+        effect: "Systemic venous pressure backs up into hepatic and dependent veins.",
+        symptoms: ["Hepatomegaly, abdominal fullness and leg edema follow."],
+        change: { type: "congested" },
+      },
+      {
+        structureId: "tricuspid_valve",
+        role: "secondary",
+        severity: 2,
+        effect: "Annular dilation may impair leaflet closure.",
+        symptoms: ["Functional regurgitation can cause pulsatile hepatomegaly."],
+        change: { type: "regurgitant" },
+      },
+    ],
+    markers: [
+      {
+        id: "rv-failure",
+        kind: "focus",
+        label: "Dilated failing RV",
+        description: "The thin-walled chamber enlarges as forward flow falls.",
+        anchor: { structureId: "right_ventricle", dir: [0, 0, 1] },
+      },
+    ],
+    rhythmIds: ["sinus-rhythm"],
+    auscultation: {
+      s1: "normal",
+      s2: "loud-p2",
+      extraSounds: [],
+      murmurs: [
+        {
+          name: "Functional tricuspid regurgitation murmur",
+          timing: "systolic",
+          phase: "holo",
+          shape: "plateau",
+          pitch: "medium",
+          grade: 2,
+          quality: "Blowing",
+          bestHeardAt: "tricuspid",
+          maneuvers: "Louder with inspiration (Carvallo sign).",
+        },
+      ],
+      description: "In pulmonary hypertensive cor pulmonale, a prominent pulmonic component of S2 is heard at the upper left sternal border. Annular dilation can add a holosystolic tricuspid murmur at the lower left sternal border that grows louder with inspiration.",
+    },
+    sourceIds: ["hf-guideline", "braunwald", "bates"],
+  },
+  {
+    id: "dilated-cardiomyopathy",
+    name: "Dilated cardiomyopathy",
+    abbr: "DCM",
+    category: "heart-failure-cardiomyopathy",
+    summary: "Ventricular dilation and systolic dysfunction develop from myocardial disease beyond that explained by coronary obstruction or abnormal loading alone.",
+    pathophysiology: [
+      "Myocyte or cytoskeletal injury reduces contractile force. Residual systolic volume increases and the chamber remodels into a larger, more spherical ventricle.",
+      "Stretch displaces papillary muscles and can prevent mitral coaptation. Elevated atrial pressures cause congestion while fibrosis and stasis promote arrhythmia and thrombus.",
+    ],
+    etiology: [
+      "Inherited variants, including in genes encoding sarcomere or cytoskeletal proteins.",
+      "Alcohol, anthracycline exposure, myocarditis or peripartum cardiomyopathy.",
+    ],
+    symptoms: [
+      "Progressive exertional dyspnea, orthopnea and fatigue.",
+      "Palpitations or symptoms of embolism may be initial manifestations.",
+    ],
+    signs: ["Laterally displaced diffuse apical impulse and S3.", "Dependent edema in biventricular disease."],
+    hemodynamics: ["End-systolic and end-diastolic volumes increase as EF falls."],
+    diagnostics: [
+      {
+        test: "Echocardiography",
+        finding: "Shows ventricular enlargement and global systolic dysfunction, often with functional mitral regurgitation.",
+      },
+      {
+        test: "Cardiac MRI and coronary evaluation",
+        finding: "MRI characterizes myocardial scar. Coronary evaluation helps distinguish ischemic LV dysfunction.",
+      },
+      {
+        test: "Family assessment",
+        finding: "Pedigree, first-degree relative screening and selected genetic testing may identify familial disease.",
+      },
+    ],
+    treatment: [
+      {
+        category: "medication",
+        items: ["Treat reversible causes and use HFrEF therapy including sacubitril/valsartan, an evidence-based beta blocker, a mineralocorticoid receptor antagonist and an SGLT2 inhibitor as tolerated."],
+      },
+      { category: "lifestyle", items: ["Remove cardiotoxic exposures, including alcohol when implicated."] },
+      {
+        category: "device",
+        items: ["Persistent severe dysfunction or certain high-risk genotypes may justify defibrillator evaluation."],
+      },
+    ],
+    complications: ["Functional mitral regurgitation.", "Ventricular arrhythmias or systemic embolism."],
+    pearls: [
+      "Global dysfunction suggests a diffuse process, but coronary disease must be assessed when appropriate.",
+      "A family history of sudden death can change risk assessment.",
+      "Alcohol-associated dysfunction may improve with abstinence.",
+    ],
+    affected: [
+      {
+        structureId: "left_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "Myocyte failure produces a large, poorly contracting chamber.",
+        symptoms: ["Declining output causes fatigue and a displaced apical impulse."],
+        change: { type: "dilate", amount: 0.8 },
+      },
+      {
+        structureId: "mitral_valve",
+        role: "secondary",
+        severity: 2,
+        effect: "Papillary displacement tethers otherwise intact leaflets.",
+        symptoms: ["Regurgitation may cause an apical systolic murmur and worsen orthopnea."],
+        change: { type: "regurgitant" },
+      },
+      {
+        structureId: "left_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "High filling pressure and any regurgitant volume stretch the atrium.",
+        symptoms: ["Pulmonary venous congestion causes exertional dyspnea."],
+        change: { type: "dilate", amount: 0.5 },
+      },
+      {
+        structureId: "right_ventricle",
+        role: "secondary",
+        severity: 2,
+        effect: "Diffuse myocyte disease may involve both ventricles.",
+        symptoms: ["RV dysfunction adds edema and jugular venous distention."],
+        change: { type: "hypokinetic" },
+      },
+    ],
+    markers: [
+      {
+        id: "lv-remodeling",
+        kind: "focus",
+        label: "Dilated LV cavity",
+        description: "The enlarged ventricle contracts with reduced fractional emptying.",
+        anchor: { structureId: "left_ventricle", dir: [1, -0.6, 0.2] },
+      },
+    ],
+    rhythmIds: ["sinus-rhythm", "left-bundle-branch-block"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: ["s3"],
+      murmurs: [
+        {
+          name: "Secondary mitral regurgitation murmur",
+          timing: "systolic",
+          phase: "holo",
+          shape: "plateau",
+          pitch: "high",
+          grade: 2,
+          quality: "Blowing",
+          bestHeardAt: "mitral",
+          radiation: "Left axilla",
+          maneuvers: "Louder with handgrip. Softer during Valsalva strain.",
+        },
+      ],
+      description: "Rapid filling of the dilated LV can produce a low-pitched S3 at the apex. Tethered mitral leaflets can add a soft apical holosystolic murmur radiating to the axilla.",
+    },
+    sourceIds: ["hf-guideline", "braunwald", "bates"],
+  },
+  {
+    id: "hypertrophic-cardiomyopathy",
+    name: "Hypertrophic cardiomyopathy",
+    abbr: "HCM",
+    category: "heart-failure-cardiomyopathy",
+    summary: "Unexplained myocardial hypertrophy, often septal, impairs diastolic filling. In the obstructive phenotype, systolic anterior motion of the mitral valve narrows the LV outflow tract.",
+    pathophysiology: [
+      "Sarcomeric disease can produce myocyte hypertrophy, disarray and fibrosis. A stiff small LV fills at increased pressure despite preserved or hyperdynamic fractional emptying.",
+      "During ejection, the mitral leaflet moves toward the thickened septum. A smaller cavity intensifies obstruction, reducing forward output and sometimes creating a posteriorly directed mitral regurgitant jet.",
+    ],
+    etiology: ["Often autosomal dominant sarcomeric variants with variable expression."],
+    symptoms: [
+      "Exertional dyspnea, chest pressure or presyncope.",
+      "Palpitations may accompany atrial or ventricular arrhythmia.",
+    ],
+    signs: [
+      "Systolic ejection murmur that intensifies on standing or during Valsalva strain.",
+      "Forceful apical impulse and possible S4.",
+    ],
+    hemodynamics: ["The dynamic LV outflow gradient increases with reduced preload or afterload and with greater contractility."],
+    diagnostics: [
+      {
+        test: "Doppler echocardiography",
+        finding: "Shows unexplained wall thickening, systolic anterior mitral motion and a late-peaking outflow gradient at rest or with provocation.",
+      },
+      {
+        test: "ECG and cardiac MRI",
+        finding: "LV hypertrophy, repolarization changes or deep narrow Q waves may occur. MRI defines hypertrophy and fibrosis.",
+      },
+    ],
+    treatment: [
+      {
+        category: "medication",
+        items: [
+          "A nonvasodilating beta blocker such as metoprolol is first-line therapy for symptomatic obstruction. Verapamil or diltiazem is an alternative in selected patients.",
+          "Persistent symptoms in adults may warrant a cardiac myosin inhibitor such as mavacamten with specialist monitoring of LV systolic function.",
+        ],
+      },
+      {
+        category: "procedure",
+        items: ["Alcohol septal ablation can reduce severe symptomatic obstruction in selected patients with suitable coronary anatomy and elevated surgical risk."],
+      },
+      {
+        category: "surgery",
+        items: ["Septal myectomy relieves the outflow gradient in eligible patients with limiting symptoms despite medical therapy."],
+      },
+      {
+        category: "device",
+        items: ["Risk assessment guides implantable defibrillator use for sudden death prevention."],
+      },
+    ],
+    complications: ["Sudden cardiac death from ventricular arrhythmia.", "Atrial fibrillation and heart failure."],
+    pearls: [
+      "Standing and Valsalva strain increase the obstructive murmur.",
+      "Squatting usually softens the murmur by increasing filling and afterload.",
+      "First-degree relatives merit screening.",
+    ],
+    affected: [
+      {
+        structureId: "interventricular_septum",
+        role: "primary",
+        severity: 3,
+        effect: "Asymmetric basal septal thickening encroaches on the outflow tract.",
+        symptoms: ["Dynamic obstruction causes an exertional murmur and can produce presyncope."],
+        change: { type: "hypertrophy", amount: 0.8 },
+      },
+      {
+        structureId: "left_ventricle",
+        role: "secondary",
+        severity: 2,
+        effect: "Hypertrophied myocardium relaxes poorly and demands more oxygen.",
+        symptoms: ["High filling pressure causes dyspnea, while supply–demand mismatch may cause angina."],
+        change: { type: "hypertrophy", amount: 0.5 },
+      },
+      {
+        structureId: "mitral_valve",
+        role: "secondary",
+        severity: 2,
+        effect: "Anterior leaflet motion brings the valve toward the septum during systole.",
+        symptoms: ["Incomplete closure may add an apical regurgitant murmur."],
+        change: { type: "regurgitant" },
+      },
+      {
+        structureId: "left_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "Chronically increased filling pressure stretches the atrium.",
+        symptoms: ["Atrial fibrillation can cause palpitations and abrupt loss of exercise tolerance."],
+        change: { type: "dilate", amount: 0.4 },
+      },
+    ],
+    markers: [
+      {
+        id: "basal-septum",
+        kind: "focus",
+        label: "Basal septal hypertrophy",
+        description: "Septal thickening narrows the corridor between septum and mitral leaflet.",
+        anchor: { structureId: "interventricular_septum", dir: [0.4, 1, 0.2] },
+      },
+    ],
+    rhythmIds: ["lv-hypertrophy-strain", "sinus-rhythm"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: ["s4"],
+      murmurs: [
+        {
+          name: "Dynamic outflow murmur",
+          timing: "systolic",
+          phase: "mid",
+          shape: "crescendo-decrescendo",
+          pitch: "medium",
+          grade: 3,
+          quality: "Harsh",
+          bestHeardAt: "tricuspid",
+          maneuvers: "Louder on standing or during Valsalva strain. Softer with squatting, handgrip or passive leg raise.",
+        },
+      ],
+      description: "A harsh systolic ejection murmur at the lower left sternal border grows louder during Valsalva strain. An S4 may precede S1.",
+    },
+    sourceIds: ["hcm-guideline", "braunwald", "bates"],
+  },
+  {
+    id: "restrictive-cardiomyopathy",
+    name: "Restrictive cardiomyopathy",
+    category: "heart-failure-cardiomyopathy",
+    summary: "Stiff ventricular myocardium limits filling despite relatively normal cavity size. Both atria often enlarge as diastolic pressure rises.",
+    pathophysiology: [
+      "Infiltration, fibrosis or storage disease limits myocardial compliance. Early filling can be brisk, then stops as the pressure in the ventricle rises steeply.",
+      "Both atria work against high filling pressures and dilate. Systemic and pulmonary venous congestion develop even when systolic ejection fraction remains preserved.",
+    ],
+    etiology: [
+      "Amyloidosis, iron overload or endomyocardial fibrosis.",
+      "Prior mediastinal radiation can cause myocardial restriction.",
+    ],
+    symptoms: ["Exercise intolerance and dyspnea.", "Abdominal fullness or leg swelling from systemic congestion."],
+    signs: [
+      "Elevated jugular venous pressure, sometimes rising during inspiration (Kussmaul sign).",
+      "Edema, ascites and hepatomegaly.",
+    ],
+    hemodynamics: ["Elevated diastolic pressures limit stroke volume. Restriction generally preserves concordant LV and RV systolic pressure changes with respiration."],
+    diagnostics: [
+      {
+        test: "Echocardiography",
+        finding: "Biatrial enlargement, reduced tissue Doppler relaxation velocities and restrictive filling support myocardial disease.",
+      },
+      {
+        test: "Cardiac MRI and etiologic studies",
+        finding: "MRI tissue characterization guides investigation for infiltration. Serum free light chains plus serum and urine immunofixation screen for a monoclonal protein. A positive screen needs prompt hematologic evaluation.",
+      },
+      {
+        test: "Catheterization",
+        finding: "Simultaneous LV and RV pressures can help distinguish restriction from constrictive pericarditis.",
+      },
+    ],
+    treatment: [
+      {
+        category: "medication",
+        items: [
+          "Carefully titrated loop diuretics such as furosemide relieve congestion while preserving filling.",
+          "Disease-specific therapy depends on the cause, such as tafamidis for appropriate transthyretin amyloid cardiomyopathy.",
+        ],
+      },
+    ],
+    complications: ["Atrial arrhythmias and thromboembolism.", "Progressive biventricular failure."],
+    pearls: [
+      "Biatrial enlargement with relatively small ventricles is a clue.",
+      "Low ECG voltage despite thick walls suggests amyloid infiltration, although voltage can be normal.",
+      "Respiratory ventricular interdependence favors pericardial constriction.",
+    ],
+    affected: [
+      {
+        structureId: "left_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "Infiltration or fibrosis raises diastolic stiffness.",
+        symptoms: ["Low stroke-volume reserve produces exertional fatigue."],
+      },
+      {
+        structureId: "right_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "Restriction limits RV filling and raises systemic venous pressure.",
+        symptoms: ["Neck vein distention may increase with inspiration."],
+      },
+      {
+        structureId: "left_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "High LV diastolic pressure persistently stretches the atrium.",
+        symptoms: ["Atrial enlargement predisposes to palpitations from atrial fibrillation."],
+        change: { type: "dilate", amount: 0.6 },
+      },
+      {
+        structureId: "right_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "High right-sided diastolic pressure enlarges the atrium.",
+        symptoms: ["Venous back pressure produces hepatomegaly and edema."],
+        change: { type: "dilate", amount: 0.6 },
+      },
+    ],
+    markers: [
+      {
+        id: "stiff-myocardium",
+        kind: "focus",
+        label: "Restrictive myocardium",
+        description: "The filling constraint lies in ventricular muscle.",
+        anchor: { structureId: "left_ventricle", dir: [1, 0, -0.2] },
+      },
+    ],
+    rhythmIds: ["sinus-rhythm", "atrial-fibrillation"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: ["s3"],
+      murmurs: [],
+      description: "S1 and S2 can be normal. An S3 may mark the abrupt end of rapid early filling in the stiff ventricle. Restriction has no defining valvular murmur.",
+    },
+    sourceIds: ["braunwald", "harrisons"],
+  },
+  {
+    id: "takotsubo-cardiomyopathy",
+    name: "Takotsubo (stress) cardiomyopathy",
+    category: "heart-failure-cardiomyopathy",
+    summary: "Acute, usually reversible regional LV systolic dysfunction mimics an acute coronary syndrome. The classic apical ballooning pattern extends beyond one coronary distribution.",
+    pathophysiology: [
+      "Intense sympathetic activation during physical or emotional stress is associated with myocardial stunning. The exact injury mechanism remains incompletely understood.",
+      "In the classic form the apex and midventricle become akinetic while basal segments contract vigorously. Low output, pulmonary congestion or transient dynamic outflow obstruction may follow.",
+    ],
+    etiology: ["Physical illness or intense emotional stress may precede onset. A trigger is sometimes absent."],
+    symptoms: ["Sudden chest pain or dyspnea, often indistinguishable from infarction."],
+    signs: ["Diaphoresis or crackles.", "Hypotension in severe dysfunction or outflow obstruction."],
+    hemodynamics: ["Transient reduction in LV stroke volume can coexist with a dynamic outflow gradient."],
+    diagnostics: [
+      {
+        test: "ECG and biomarkers",
+        finding: "ST elevation may evolve into deep T-wave inversion and QT prolongation. Troponin is often modest relative to the extent of wall-motion abnormality.",
+      },
+      {
+        test: "Echocardiography and coronary angiography",
+        finding: "Imaging shows a characteristic wall-motion pattern without a culprit lesion explaining its distribution. Echo also evaluates outflow obstruction and documents recovery on follow-up.",
+      },
+      {
+        test: "Cardiac MRI",
+        finding: "Edema and the absence of a typical infarct scar pattern can help distinguish stress cardiomyopathy from infarction or myocarditis.",
+      },
+    ],
+    treatment: [
+      {
+        category: "emergency",
+        items: ["Evaluate and manage initially as suspected acute coronary syndrome until a culprit occlusion is assessed."],
+      },
+      {
+        category: "medication",
+        items: [
+          "A loop diuretic such as furosemide can relieve pulmonary edema when significant outflow obstruction is absent.",
+          "LV thrombus warrants anticoagulation when bleeding risk permits. Extensive apical akinesis prompts individualized assessment of embolic risk.",
+        ],
+      },
+    ],
+    complications: ["Cardiogenic shock.", "Apical thrombus or ventricular arrhythmia."],
+    pearls: [
+      "Wall-motion abnormalities often span more than one arterial territory.",
+      "A recent stressor supports the diagnosis but is not required.",
+      "Shock management depends on whether dynamic obstruction is present.",
+    ],
+    affected: [
+      {
+        structureId: "cardiac_apex",
+        role: "primary",
+        severity: 3,
+        effect: "The classic phenotype has apical akinesis with systolic ballooning.",
+        symptoms: ["Apical stasis can produce thrombus and embolic neurologic deficits."],
+        change: { type: "hypokinetic" },
+      },
+      {
+        structureId: "left_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "Mid and apical segments lose shortening while basal segments may be hyperdynamic.",
+        symptoms: ["Sudden loss of effective stroke volume causes dyspnea or hypotension."],
+        change: { type: "hypokinetic" },
+      },
+      {
+        structureId: "mitral_valve",
+        role: "secondary",
+        severity: 2,
+        effect: "Hyperdynamic basal contraction may draw the leaflet into the outflow tract.",
+        symptoms: ["Associated obstruction or mitral regurgitation may produce a new systolic murmur."],
+      },
+    ],
+    markers: [
+      {
+        id: "apical-stunning",
+        kind: "focus",
+        label: "Apical ballooning",
+        description: "Transient apical dysfunction extends beyond a single arterial territory in the classic pattern.",
+        anchor: { structureId: "left_ventricle", dir: [0.75, -0.6, 0.3] },
+      },
+    ],
+    rhythmIds: ["prolonged-qt", "sinus-tachycardia"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: [],
+      murmurs: [],
+      description: "S1 and S2 can be normal when there is no significant outflow obstruction or regurgitation.",
+    },
+    sourceIds: ["braunwald", "harrisons"],
+  },
+  {
+    id: "hypertensive-heart-disease",
+    name: "Hypertensive heart disease",
+    category: "heart-failure-cardiomyopathy",
+    summary: "Chronic systemic pressure overload produces concentric LV remodeling, impaired relaxation and eventually heart failure.",
+    pathophysiology: [
+      "The LV generates higher systolic pressure to eject into the hypertensive arterial system. Adding sarcomeres in parallel thickens the wall and temporarily reduces wall stress.",
+      "Hypertrophy and interstitial fibrosis make diastolic filling less compliant. Left atrial pressure rises, and increased oxygen demand can outstrip microvascular reserve.",
+    ],
+    etiology: ["Sustained systemic hypertension, including poorly controlled secondary hypertension."],
+    symptoms: ["Often asymptomatic early.", "Exertional dyspnea or angina as filling pressure and oxygen demand increase."],
+    signs: ["Elevated blood pressure and a sustained apical impulse.", "An apical S4 in sinus rhythm."],
+    hemodynamics: ["Increased afterload leads to concentric hypertrophy and higher LV diastolic pressure."],
+    diagnostics: [
+      {
+        test: "Blood pressure assessment",
+        finding: "Repeated standardized readings and home or ambulatory monitoring establish the pressure burden.",
+      },
+      {
+        test: "ECG and echo",
+        finding: "ECG may show high voltage with lateral strain. Echo assesses concentric remodeling, LV mass and diastolic function.",
+      },
+    ],
+    treatment: [
+      {
+        category: "lifestyle",
+        items: ["Sodium reduction, regular activity and weight management support blood pressure control."],
+      },
+      {
+        category: "medication",
+        items: ["Effective classes include thiazide-like diuretics (chlorthalidone), ACE inhibitors (lisinopril), angiotensin receptor blockers (losartan) and long-acting dihydropyridine calcium channel blockers (amlodipine). Comorbidities guide selection."],
+      },
+    ],
+    complications: ["HFpEF and later systolic dysfunction.", "Atrial fibrillation."],
+    pearls: [
+      "An S4 reflects atrial contraction against a stiff ventricle.",
+      "LV hypertrophy increases oxygen demand even without epicardial stenosis.",
+      "Echo can detect remodeling when ECG voltage criteria are absent.",
+    ],
+    vitals: { bloodPressure: "Persistently elevated on repeated measurements before effective treatment." },
+    affected: [
+      {
+        structureId: "left_ventricle",
+        role: "primary",
+        severity: 3,
+        effect: "The LV develops concentric wall thickening against high afterload.",
+        symptoms: ["A sustained apical impulse and S4 reflect forceful contraction and impaired filling."],
+        change: { type: "hypertrophy", amount: 0.65 },
+      },
+      {
+        structureId: "interventricular_septum",
+        role: "secondary",
+        severity: 2,
+        effect: "The septum participates in concentric hypertrophy.",
+        symptoms: ["Increased myocardial mass contributes to high ECG voltage."],
+        change: { type: "hypertrophy", amount: 0.55 },
+      },
+      {
+        structureId: "left_cardiac_atrium",
+        role: "secondary",
+        severity: 2,
+        effect: "Impaired LV relaxation raises atrial pressure.",
+        symptoms: ["Dilation favors atrial fibrillation with palpitations."],
+        change: { type: "dilate", amount: 0.4 },
+      },
+    ],
+    markers: [
+      {
+        id: "pressure-overload",
+        kind: "focus",
+        label: "Concentric LV hypertrophy",
+        description: "Chronic systolic pressure load thickens the ventricular wall.",
+        anchor: { structureId: "left_ventricle", dir: [1, 0.2, 0] },
+      },
+    ],
+    rhythmIds: ["lv-hypertrophy-strain", "sinus-rhythm"],
+    auscultation: {
+      s1: "normal",
+      s2: "normal",
+      extraSounds: ["s4"],
+      murmurs: [],
+      description: "A low-pitched S4 just before S1 is heard best at the apex in sinus rhythm.",
+    },
+    sourceIds: ["hf-guideline", "braunwald", "bates"],
+  },
+];
